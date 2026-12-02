@@ -28,7 +28,7 @@ class _TestSlideFixture:
         exc_type: type | None,
         exc_val: Exception | None,
         exc_tb: TracebackType,
-    ):
+    ) -> None:
         # pyre-fixme[16]: Module `lib` has no attribute `AggregatedExceptions`.
         aggregated_exceptions = testslide_module.bdd.lib.AggregatedExceptions()
         try:
