@@ -1,7 +1,7 @@
-# Copyright (c) Facebook, Inc. and its affiliates.
-#
-# This source code is licensed under the MIT license found in the
-# LICENSE file in the root directory of this source tree.
+// Copyright (c) Facebook, Inc. and its affiliates.
+//
+// This source code is licensed under the MIT license found in the
+// LICENSE file in the root directory of this source tree.
 
 {
 	"Add Testslide context.before": {
@@ -40,7 +40,7 @@
 		"body": [
 			"@context.example",
 			"def ${1:example_name}$0(self) -> None:",
-			"   ${2:self.assertTrue(True)}"
+			"    ${TM_SELECTED_TEXT:${2:self.assertTrue(True)}}"
 		],
 		"description": "Add TestSlide context.example boilerplate"
 	},
@@ -224,7 +224,7 @@
 		"body": [
 			"@context.example",
 			"async def ${1:example_name}$0(self) -> None:",
-			"   ${2:self.assertTrue(True)}"
+			"    ${TM_SELECTED_TEXT:${2:self.assertTrue(True)}}"
 		],
 		"description": "Add TestSlide context.example boilerplate"
 	},
