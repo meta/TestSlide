@@ -8,6 +8,11 @@ The snippets follow some common guidelines:
 
 - All snippets are prefixed with `ts` (for TestSlide).
 
+To wrap an existing test body, select the code starting at the first statement,
+then run **Insert Snippet** from the Command Palette and choose the synchronous
+or async `context.example` snippet. With no selection, both snippets insert
+`self.assertTrue(True)` as an editable placeholder.
+
 ## Requirements
 
 None, just open a python file, and start writing tests!
