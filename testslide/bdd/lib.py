@@ -383,6 +383,7 @@ class AggregatedExceptions(Exception):
             raise self.exceptions[0]
         else:
             raise self
+            # pyrefly: ignore [unreachable]
             if len(self.exceptions) == 1:
                 raise self.exceptions[0]
             else:

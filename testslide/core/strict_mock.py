@@ -396,6 +396,7 @@ class StrictMock:
         if not self._template:
             return
 
+        # pyrefly: ignore [unreachable]
         implemented_magic_methods = []
         for klass in type(self).mro():
             if klass is object:
@@ -467,6 +468,7 @@ class StrictMock:
 
     def __setup_default_context_manager(self, default_context_manager: bool) -> None:
         if self._template and default_context_manager:
+            # pyrefly: ignore [unreachable]
             if hasattr(self._template, "__enter__") and hasattr(
                 self._template, "__exit__"
             ):
@@ -668,6 +670,7 @@ class StrictMock:
 
         def is_runtime_attr() -> bool:
             if self._template:
+                # pyrefly: ignore [unreachable]
                 for klass in self._template.mro():
                     template_init = get_class_init(klass)
                     if not inspect.isfunction(template_init):
@@ -709,6 +712,7 @@ class StrictMock:
 
     def __validate_and_wrap_mock_value(self, name: str, value: Any) -> Any:
         if self._template:
+            # pyrefly: ignore [unreachable]
             if not self.__template_has_attr(name):
                 if not (
                     name.startswith(f"_{type(self).__name__}__")
@@ -836,6 +840,7 @@ class StrictMock:
 
     def __getattr__(self, name: str) -> Any:
         if self._template and self.__template_has_attr(name):
+            # pyrefly: ignore [unreachable]
             raise UndefinedAttribute(self, name)
         else:
             raise AttributeError(f"'{name}' was not set for {repr(self)}.")
