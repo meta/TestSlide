@@ -452,22 +452,21 @@ class _TestSlideTestResult(unittest.TestResult):
         super().addUnexpectedSuccess(test)
         self._add_exception((type(UnexpectedSuccess), UnexpectedSuccess(), None))  # type: ignore
 
-    # pyre-ignore
     def addSubTest(
         self,
-        test: "TestCase",  # type: ignore
-        subtest: "TestCase",  # type: ignore
-        err: tuple[  # type: ignore
-            type[BaseException] | None,
-            BaseException | None,
-            types.TracebackType | None,
-        ],
+        test: unittest.TestCase,
+        subtest: unittest.TestCase,
+        err: (
+            tuple[type[BaseException], BaseException, types.TracebackType]
+            | tuple[None, None, None]
+            | None
+        ),
     ) -> None:
         """Called at the end of a subtest.
         'err' is None if the subtest ended successfully, otherwise it's a
         tuple of values as returned by sys.exc_info().
         """
-        super().addSubTest(test, subtest, err)  # type: ignore
+        super().addSubTest(test, subtest, err)
         if err:
             self._add_exception(err)  # type: ignore
 
