@@ -22,7 +22,7 @@ To use, simply give it a list of ``.py`` files containing the tests:
 
   For documentation simplicity, the output shown here is monochromatic and boring. When executing TestSlide from a terminal, it is **colored**, making it significantly easier to read. Eg: green for success, red for failure.
 
-Whatever ``unittest.TestCase`` or :doc:`DSL<../testslide_dsl/index>` declared in the given files will be executed. You can even mix them in the same project or file.
+You can mix ``unittest.TestCase`` tests and :doc:`DSL<../testslide_dsl/index>` tests in the same project or file. TestSlide uses unittest's module-level discovery for test cases, with the additional ``ftest`` and ``xtest`` prefixes described below. Nested test case classes are not discovered unless they are exposed at module level or explicitly selected by the module's ``load_tests`` hook. TestSlide runs the selected cases as individual examples.
 
 .. note::
 
