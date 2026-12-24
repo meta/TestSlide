@@ -202,6 +202,59 @@ class TestCliList(TestCliBase):
         )
 
 
+class TestCliNestedDiscovery(TestCliBase):
+    def setUp(self):
+        super().setUp()
+        self.argv = [
+            os.path.join(os.path.dirname(__file__), "sample_discovery_tests.py")
+        ]
+
+    def test_list_only_module_level_test_cases(self):
+        self.argv.insert(0, "--list")
+        self.run_testslide(
+            expected_stdout=(
+                "tests.sample_discovery_tests.Outer.Exposed: test_passes\n"
+                "tests.sample_discovery_tests.Regular: ftest_focused\n"
+                "tests.sample_discovery_tests.Regular: test_passes\n"
+                "tests.sample_discovery_tests.Regular: xtest_skipped\n"
+            )
+        )
+
+    def test_run_does_not_execute_nested_helper(self):
+        self.run_testslide(
+            expected_in_stdout="Successful: 3",
+            expected_not_in_stdout="test_must_not_run",
+        )
+
+    def test_focus_and_skip_still_work(self):
+        self.argv.insert(0, "--focus")
+        self.run_testslide(
+            expected_in_stdout="ftest_focused: PASS",
+            expected_not_in_stdout="test_passes: PASS",
+        )
+
+
+class TestCliLoadTests(TestCliBase):
+    def setUp(self):
+        super().setUp()
+        self.argv = [os.path.join(os.path.dirname(__file__), "sample_load_tests.py")]
+
+    def test_custom_load_tests_selects_nested_case(self):
+        self.argv.insert(0, "--list")
+        self.run_testslide(
+            expected_stdout=(
+                "tests.sample_load_tests.Outer.Selected: test_selected\n"
+                "tests.sample_load_tests.Outer.Selected: test_selected (2)\n"
+            )
+        )
+
+    def test_custom_load_tests_runs_selected_instance(self):
+        self.run_testslide(
+            expected_in_stdout="Successful: 2",
+            expected_not_in_stdout="Unselected",
+        )
+
+
 class TestCliQuiet(TestCliBase):
     def setUp(self):
         super().setUp()

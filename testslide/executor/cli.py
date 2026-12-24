@@ -20,8 +20,7 @@ import testslide.bdd
 
 # pyre-fixme[21]: Could not find name `_TestSlideTestResult` in `testslide.bdd.lib`
 #  (stubbed).
-from testslide.bdd.lib import _TestSlideTestResult, Context
-from testslide.core import TestCase
+from testslide.bdd.lib import Context, _TestSlideTestResult
 from testslide.core.strict_mock import StrictMock
 
 from .runner import DocumentFormatter, LongFormatter, ProgressFormatter, Runner
@@ -45,32 +44,47 @@ def _filename_to_module_name(name: str) -> str:
     return name[:end].replace(os.path.sep, ".")
 
 
-def _get_all_test_case_subclasses() -> list[TestCase]:
-    def get_all_subclasses(base: type[unittest.TestCase]) -> list[TestCase]:
-        # pyre-fixme[7]: Expected `List[TestCase]` but got
-        #  `List[Union[Type[case.TestCase], TestCase]]`.
-        return list(
-            {  # type: ignore[arg-type]
-                f"{c.__module__}.{c.__name__}": c  # type: ignore
-                for c in (
-                    base.__subclasses__()  # type: ignore
-                    + [g for s in base.__subclasses__() for g in get_all_subclasses(s)]  # type: ignore
-                )
-            }.values()
-        )
-
-    return get_all_subclasses(unittest.TestCase)
+class _TestSlideTestLoader(unittest.TestLoader):
+    def getTestCaseNames(self, testCaseClass: type[unittest.TestCase]) -> list[str]:
+        # Keep TestSlide's focus and skip prefixes while using unittest discovery.
+        original_prefix = self.testMethodPrefix
+        try:
+            names = set(super().getTestCaseNames(testCaseClass))
+            for prefix in ("ftest", "xtest"):
+                self.testMethodPrefix = prefix
+                names.update(super().getTestCaseNames(testCaseClass))
+            return sorted(names)
+        finally:
+            self.testMethodPrefix = original_prefix
 
 
-def _get_all_test_cases(import_module_names: list[str]) -> list[TestCase]:
-    if import_module_names:
-        return [
-            test_case
-            for test_case in _get_all_test_case_subclasses()
-            if test_case.__module__ in import_module_names
-        ]
-    else:
-        return _get_all_test_case_subclasses()
+def _get_all_test_cases(
+    import_module_names: list[str],
+) -> dict[type[unittest.TestCase], list[unittest.TestCase]]:
+    def iter_test_cases(
+        test: unittest.TestCase | unittest.BaseTestSuite,
+    ) -> Iterator[unittest.TestCase]:
+        if isinstance(test, unittest.TestCase):
+            yield test
+        else:
+            for child in test:
+                yield from iter_test_cases(child)
+
+    loader = _TestSlideTestLoader()
+    test_cases: dict[type[unittest.TestCase], list[unittest.TestCase]] = {}
+    discovered_methods: set[tuple[type[unittest.TestCase], str]] = set()
+    for module_name in import_module_names:
+        module = sys.modules[module_name]
+        for test in iter_test_cases(loader.loadTestsFromModule(module)):
+            # Keep the existing deduplication for aliases and re-exports, but
+            # honor repeated instances explicitly selected by a load_tests hook.
+            if getattr(module, "load_tests", None) is None:
+                key = (type(test), test._testMethodName)
+                if key in discovered_methods:
+                    continue
+                discovered_methods.add(key)
+            test_cases.setdefault(type(test), []).append(test)
+    return test_cases
 
 
 def _load_unittest_test_cases(import_module_names: list[str]) -> None:
@@ -86,29 +100,24 @@ def _load_unittest_test_cases(import_module_names: list[str]) -> None:
         return
     _unittest_testcase_loaded = True
 
-    for test_case in _get_all_test_cases(import_module_names):
-        test_method_names = [
-            test_method_name
-            for test_method_name in dir(test_case)
-            if test_method_name.startswith("test")
-            or test_method_name.startswith("ftest")
-            or test_method_name.startswith("xtest")
-            # FIXME: debug why ismethod is not properly filtering methods. Using
-            # callabdle as a workaround.
-            # if inspect.ismethod(getattr(test_case, test_method_name))
-            if callable(getattr(test_case, test_method_name))
-        ]
-
-        if not test_method_names:
-            continue
-
+    for test_case, test_instances in _get_all_test_cases(import_module_names).items():
         # This extra method is needed so context_code is evaluated with different
         # values of test_case.
         def get_context_code(
-            test_case: unittest.TestCase,
+            test_case: type[unittest.TestCase],
+            test_instances: list[unittest.TestCase],
         ) -> Callable[[testslide.bdd.dsl._DSLContext], None]:
             def context_code(context: testslide.bdd.dsl._DSLContext) -> None:
-                for test_method_name in test_method_names:
+                seen_names: dict[str, int] = {}
+                for test_instance in test_instances:
+                    test_method_name = test_instance._testMethodName
+                    count = seen_names.get(test_method_name, 0) + 1
+                    seen_names[test_method_name] = count
+                    example_name = (
+                        test_method_name
+                        if count == 1
+                        else f"{test_method_name} ({count})"
+                    )
 
                     @contextmanager
                     #  defined as a type.
@@ -125,41 +134,25 @@ def _load_unittest_test_cases(import_module_names: list[str]) -> None:
                         test_case.tearDownClass()
 
                     # Same trick as above.
-                    def gen_example_code(test_method_name: str) -> Callable:
+                    def gen_example_code(test_instance: unittest.TestCase) -> Callable:
                         def example_code(self: Any) -> None:
-                            with test_result() as result:
-                                with setup_and_teardown():
-                                    test_case(methodName=test_method_name)(  # type: ignore
-                                        result=result
-                                    )
+                            with test_result() as result, setup_and_teardown():
+                                test_instance(result=result)
 
                         return example_code
 
-                    # Regular example
-                    if test_method_name.startswith("test"):
-                        context.example(test_method_name)(
-                            gen_example_code(test_method_name)
-                        )
-                    # Focused example
                     if test_method_name.startswith("ftest"):
-                        context.fexample(test_method_name)(
-                            gen_example_code(test_method_name)
-                        )
-                    # Skipped example
-                    if test_method_name.startswith("xtest"):
-                        context.xexample(test_method_name)(
-                            gen_example_code(test_method_name)
-                        )
+                        context.fexample(example_name)(gen_example_code(test_instance))
+                    elif test_method_name.startswith("xtest"):
+                        context.xexample(example_name)(gen_example_code(test_instance))
+                    else:
+                        context.example(example_name)(gen_example_code(test_instance))
 
             return context_code
 
-        testslide.bdd.dsl.context(
-            "{}.{}".format(
-                test_case.__module__,
-                # pyre-ignore
-                test_case.__name__,  # type: ignore
-            )
-        )(get_context_code(test_case))
+        testslide.bdd.dsl.context(f"{test_case.__module__}.{test_case.__qualname__}")(
+            get_context_code(test_case, test_instances)
+        )
 
 
 @dataclass(frozen=True)
