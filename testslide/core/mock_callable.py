@@ -242,12 +242,22 @@ class _BaseRunner:
         return self._max_calls
 
     def _set_max_calls(self, times: int) -> None:
-        if not self._max_calls or times < self._max_calls:
+        if self._max_calls is None or times < self._max_calls:
             self._max_calls = times
 
     def inc_call_count(self) -> None:
         self._call_count += 1
-        if self.max_calls and self._call_count > self.max_calls:
+        if self.max_calls == 0:
+            if not (
+                isinstance(self, _RaiseRunner)
+                and isinstance(self.exception, UnexpectedCallReceived)
+            ):
+                raise UnexpectedCallReceived(
+                    ("{}, {}: Expected not to be called!").format(
+                        _format_target(self.target), repr(self.method)
+                    )
+                )
+        elif self.max_calls is not None and self._call_count > self.max_calls:
             raise UnexpectedCallReceived(
                 (
                     "Unexpected call received.\n"

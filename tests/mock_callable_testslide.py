@@ -439,6 +439,14 @@ def mock_callable_tests(context):
                 def can_use_with_previously_existing_behavior(self):
                     self.mock_callable_dsl.and_assert_not_called()
 
+                @context.example
+                def raises_unexpected_call_when_called_with_existing_behavior(self):
+                    self.mock_callable_dsl.and_assert_not_called()
+                    with self.assertRaises(UnexpectedCallReceived):
+                        self.callable_target(*self.call_args, **self.call_kwargs)
+                    with self.assertRaises(AssertionError):
+                        self.assert_all()
+
         @context.sub_context
         def default_behavior(context):
             @context.example
