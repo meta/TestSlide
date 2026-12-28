@@ -14,6 +14,8 @@ from testslide.core.strict_mock import StrictMock
 from . import sample_module
 
 T = TypeVar("T")
+ConstrainedT = TypeVar("ConstrainedT", int, str)
+BoundedT = TypeVar("BoundedT", bound=int)
 
 
 class Foo:
@@ -196,6 +198,27 @@ def _validate_callable_arg_types(context):
             self.callable_template = with_typevar
             self.assert_passes("arg1")
             self.assert_passes(kwarg1="arg1")
+
+        @context.example
+        def validates_constrained_TypeVar(self):
+            def with_typevar(value: ConstrainedT) -> None:
+                pass
+
+            self.callable_template = with_typevar
+            self.assert_passes(10)
+            self.assert_passes("hello")
+            self.assert_fails(3.14)
+            self.assert_fails(value=3.14)
+
+        @context.example
+        def validates_bounded_TypeVar(self):
+            def with_typevar(value: BoundedT) -> None:
+                pass
+
+            self.callable_template = with_typevar
+            self.assert_passes(10)
+            self.assert_fails("hello")
+            self.assert_fails(value="hello")
 
     @context.sub_context
     def recursion_and_mocks(context):
