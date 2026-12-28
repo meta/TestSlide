@@ -13,7 +13,7 @@ from collections.abc import Callable
 from functools import wraps
 from inspect import Traceback
 from types import FrameType
-from typing import Any, cast, Tuple, TYPE_CHECKING, Union
+from typing import Any, cast, Tuple, TYPE_CHECKING, TypeVar, Union
 from unittest.mock import Mock
 
 import typeguard
@@ -185,10 +185,12 @@ def _unmock_expected_type(expected_type: Any) -> Any:
 
 
 def _validate_argument_type(expected_type: type, name: str, value: Any) -> None:
-    if "~" in str(expected_type):
-        # this means that we have a TypeVar type, and those require
-        # checking all the types of all the params as a whole, but we
-        # don't have a good way of getting right now
+    if "~" in str(expected_type) and not (
+        isinstance(expected_type, TypeVar)
+        and (expected_type.__constraints__ or expected_type.__bound__ is not None)
+    ):
+        # Full TypeVar validation across parameters is not supported yet.
+        # Validate individual constrained and bounded TypeVars with Typeguard.
         # TODO: #165
         return
 
