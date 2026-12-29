@@ -816,6 +816,27 @@ class TestDSLMergeTestCase(TestDSLBase):
                 ],
             )
 
+    def test_merged_test_case_skipped_subtest_does_not_hide_failure(self):
+        """
+        A skipped subtest of a merged TestCase does not hide a failing one.
+        """
+
+        with patch.object(SomeTestCase, "CALLS", new=[]):
+
+            @context
+            def top(context):
+                context.merge_test_case(SomeTestCase, "some_test_case")
+
+                @context.example
+                def example(self):
+                    with self.some_test_case.subTest("failing"):
+                        raise SimulatedFailure("Simulated failure", "(extra)")
+                    with self.some_test_case.subTest("skipped"):
+                        self.some_test_case.skipTest("skipped subtest")
+
+            with self.assertRaises(SimulatedFailure):
+                self.run_first_context_first_example()
+
     def test_cant_merge_test_case_on_top(self):
         with self.assertRaisesRegex(
             TypeError, "Can not merge a TestCase without a parent context"

@@ -772,3 +772,30 @@ class TestCliLongFormatter(FormatterMixin, TestCliBase):
                 ".*"
             ),
         )
+
+
+class TestCliSubTests(TestCliBase):
+    SAMPLE_TESTS_PATH = os.path.dirname(__file__) + "/sample_subtests.py"
+
+    def test_skips_and_subtests(self):
+        """
+        A skipped subtest does not skip the whole test, and a skip does not
+        hide a failing subtest.
+        """
+        self.run_testslide(
+            expected_return_code=1,
+            expected_stdout_startswith=(
+                "tests.sample_subtests.SubTestsTestCase\n"
+                "  test_failing_and_skipped_nested_subtests: AssertionError: failing nested subtest\n"
+                "  test_failing_and_skipped_subtests: AssertionError: failing subtest\n"
+                "  test_failing_subtest_and_skipped_test: AssertionError: failing subtest\n"
+                "  test_passing_and_skipped_subtests: PASS\n"
+                "  test_passing_subtests: PASS\n"
+                "  test_skipped: SKIP\n"
+                "  test_skipped_and_failing_subtests: AssertionError: failing subtest\n"
+                "  test_skipped_and_passing_subtests: PASS\n"
+                "  test_skipped_subtests: PASS\n"
+                "\n"
+                "Failures:\n"
+            ),
+        )
