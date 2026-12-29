@@ -440,11 +440,19 @@ class _TestSlideTestResult(unittest.TestResult):
         super().addFailure(test, err)
         self._add_exception(err)
 
-    def addSkip(self, test: "TestCase", reason: str) -> None:  # type: ignore
-        """Called when the test case test is skipped. reason is the reason
-        the test gave for skipping."""
-        super().addSkip(test, reason)
-        self._add_exception((type(Skip), Skip(), None))  # type: ignore
+    def stopTest(self, test: unittest.TestCase) -> None:
+        """Called when the given test has been run.
+
+        unittest.TestResult.addSkip() records every skip in self.skipped. A
+        skipped subtest is recorded with the subtest, not with test, so it
+        does not skip the whole example. A skip of test itself only skips the
+        example if nothing failed, so that it can not hide a failure.
+        """
+        super().stopTest(test)
+        if not self.aggregated_exceptions.exceptions and any(
+            skipped_test is test for skipped_test, _ in self.skipped
+        ):
+            self._add_exception((type(Skip), Skip(), None))  # type: ignore
 
     def addUnexpectedSuccess(self, test: "TestCase") -> None:  # type: ignore
         """Called when the test case test was marked with the expectedFailure()
